@@ -1,0 +1,12 @@
+llama-index-core==0.14.10
+llama-index-embeddings-ollama
+llama-index-vector-stores-milvus
+llama-index-vector-stores-faiss
+llama-index-tools-mcp
+faiss-cpu
+gitpython
+mcp[cli]
+fastmcp
+fastapi
+pydantic
+uvicorn
