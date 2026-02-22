@@ -1,12 +1,20 @@
-llama-index-core==0.14.10
-llama-index-embeddings-ollama
-llama-index-vector-stores-milvus
-llama-index-vector-stores-faiss
-llama-index-tools-mcp
-faiss-cpu
-gitpython
-mcp[cli]
-fastmcp
-fastapi
-pydantic
-uvicorn
+# Core dependencies
+GitPython>=3.1.0
+llama-index>=0.14.0
+llama-index-embeddings-ollama>=0.1.0
+llama-index-vector-stores-milvus>=0.1.0
+llama-index-vector-stores-faiss>=0.1.0
+
+# Vector store backends
+pymilvus>=2.3.0
+faiss-cpu>=1.7.4
+
+# Tree-sitter for token-based code splitting
+tree-sitter>=0.25.0
+tree-sitter-language-pack>=0.13.0
+
+# Optional dependencies
+python-dotenv>=1.0.0
+
+# Basic python packages
+pathlib2>=2.3.7

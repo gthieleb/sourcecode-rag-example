@@ -1,175 +1,122 @@
 # Source Code RAG Example
 
-A Retrieval-Augmented Generation (RAG) system for ingesting and querying source code repositories using LlamaIndex, vector databases, and Ollama embeddings.
+RAG system for ingesting and querying source code using LlamaIndex with token-based code splitting.
 
 ## Features
 
-- **Multi-Vector Store Support**: Choose between FAISS and Milvus for vector storage
-- **Git Repository Ingestion**: Clone and process GitHub repositories automatically
-- **Code-Aware Parsing**: Specialized code splitting and text processing for better semantic understanding
-- **Embedding Integration**: Uses Ollama for local embedding generation
-- **Environment Configuration**: Flexible configuration via environment variables
-- **Tracking System**: Keeps track of ingested repositories to avoid duplicates
+- **Token-Based Code Splitting**: AST-aware splitting with precise token counting for better chunk control
+- **Multi-Language Support**: Python, JavaScript, TypeScript, Java, C, C++, Go, Rust, YAML
+- **Multi-Vector Store**: FAISS (local) or Milvus (distributed)
+- **Git Integration**: Auto-clone GitHub repositories
+- **Local Embeddings**: Uses Ollama for privacy
+- **Deduplication**: Tracks processed commits
 
 ## Prerequisites
 
-- Python 3.8+
-- Ollama running locally (default: `http://localhost:11434`)
+- Python 3.12+
+- Ollama running locally with `nomic-embed-text` model
 - Git installed
-- GitHub Personal Access Token (for private repositories)
 
-## Installation
+## Quick Start
 
-1. Clone this repository:
 ```bash
-git clone <repository-url>
-cd sourcecode-rag-example
-```
+# Clone and setup
+git clone <repo-url>
+cd llama_index-sourcecode-rag-example
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install tree-sitter tree-sitter-language-pack
 
-2. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+# Start Ollama
+ollama pull nomic-embed-text
+ollama serve &
 
-3. Set up environment variables:
-```bash
-cp .env.example .env
-# Edit .env with your configuration
+# Configure and ingest
+export GITHUB_PAT=your_token
+export OLLAMA_BASE_URL=http://localhost:11434
+.venv/bin/python ingestion.py --repo-name psf/requests
 ```
 
 ## Configuration
 
-Edit the [`.env`](.env) file with the following variables:
-
 ```env
-# Required: GitHub Personal Access Token
-GITHUB_PAT=your_github_token_here
-
-# Ollama Configuration (optional - defaults shown)
+GITHUB_PAT=your_github_token          # Required
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_EMBED_MODEL=nomic-embed-text
-
-# Vector Store Backend (faiss or milvus)
-VECTOR_STORE_BACKEND=faiss
-
-# Milvus Configuration (if using milvus backend)
-MILVUS_HOST=localhost
+VECTOR_STORE_BACKEND=faiss            # faiss or milvus
+MILVUS_HOST=localhost                   # if using milvus
 MILVUS_PORT=19530
-
-# Collection Naming Strategy
-COLLECTION_NAME_STRATEGY=repo_name
-TRACKING_COLLECTION=repo_ingest_tracking
 ```
+
+## Supported Languages
+
+| Extension | Language |
+|------------|----------|
+| `.py`, `.tf`, `.tpl` | Python |
+| `.js`, `.jsx` | JavaScript |
+| `.ts`, `.tsx` | TypeScript |
+| `.java` | Java |
+| `.c`, `.h` | C |
+| `.cpp`, `.hpp`, `.cc`, `.cxx` | C++ |
+| `.go` | Go |
+| `.rs` | Rust |
+| `.yml`, `.yaml` | YAML |
 
 ## Usage
 
-### Basic Repository Ingestion
-
-Ingest a single repository:
-
 ```bash
-python ingestion.py <github_repo_url>
+# Single repository
+python ingestion.py --repo-name owner/repo
+
+# Multiple repositories
+python ingestion.py --repo-name owner/repo1 --repo-name owner/repo2
+
+# Use full URLs
+python ingestion.py --repo-name https://github.com/owner/repo
+
+# Load from .env file
+python ingestion.py --dot-env --repo-name owner/repo
 ```
 
-Example:
-```bash
-python ingestion.py https://github.com/user/repository
-```
+## Token-Based Splitting
 
-### Command Line Options
-
-The [`ingestion.py`](ingestion.py) script supports various options:
-
-- **Repository URL**: GitHub repository URL to ingest
-- **Custom configuration**: Override environment variables via command line
-- **Vector store selection**: Choose between FAISS and Milvus backends
+CodeSplitter uses AST parsing with token counting:
+- `count_mode='token'` - Split by token count instead of characters
+- `max_tokens=512` - Maximum tokens per chunk
+- Preserves code structure and syntax
 
 ## Architecture
 
-### Components
-
-1. **Repository Cloning**: Uses GitPython to clone repositories to a local work directory
-2. **Code Parsing**: Employs LlamaIndex's CodeSplitter for intelligent code chunking
-3. **Embeddings**: Generates embeddings using Ollama's embedding models
-4. **Vector Storage**: Stores embeddings in either FAISS or Milvus vector databases
-5. **Tracking**: Maintains JSON-based tracking of processed repositories
-
-### File Structure
-
 ```
-├── ingestion.py          # Main ingestion script
-├── requirements.txt      # Python dependencies
-├── .env.example         # Environment configuration template
-├── .env                 # Your environment configuration
-├── .gitignore          # Git ignore patterns
-├── faiss-data/         # FAISS vector store data
-└── work/               # Temporary repository clones
+ingestion.py
+├── Repository Cloner (GitPython)
+├── Document Loader (SimpleDirectoryReader)
+├── Code Splitter (Token-based CodeSplitter)
+├── Embeddings (Ollama)
+└── Vector Store (FAISS/Milvus)
 ```
 
-## Vector Store Backends
-
-### FAISS (Default)
-- **Pros**: Fast, local, no external dependencies
-- **Cons**: Single-machine, limited scalability
-- **Use case**: Development, small to medium datasets
-
-### Milvus
-- **Pros**: Distributed, scalable, production-ready
-- **Cons**: Requires separate Milvus server installation
-- **Use case**: Production environments, large datasets
-
-## Development
-
-### Running Ollama
-
-Ensure Ollama is running with an embedding model:
+## Testing
 
 ```bash
-# Install and start Ollama
-ollama pull nomic-embed-text
-ollama serve
+# Run all tests
+pytest tests/ -v
+
+# Run specific test file
+pytest tests/test_ingestion_orchestrator.py -v
+
+# With coverage
+pytest --cov=.
 ```
-
-### Environment Setup
-
-For development, copy the environment template and customize:
-
-```bash
-cp .env.example .env
-# Edit .env with your GitHub PAT and preferred settings
-```
-
-## License
-
-MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
 
 ## Troubleshooting
 
-### Common Issues
+**Ollama not connected**: Ensure `ollama serve` is running and port matches `OLLAMA_BASE_URL`
 
-**Ollama Connection Error**:
-- Ensure Ollama is running on the configured port
-- Check `OLLAMA_BASE_URL` in your `.env` file
+**Tree-sitter errors**: Install `tree-sitter-language-pack` package
 
-**GitHub Authentication Error**:
-- Verify your `GITHUB_PAT` is valid and has appropriate permissions
-- For private repositories, ensure the token has repo access
+**Import errors**: Activate venv: `source .venv/bin/activate`
 
-**Vector Store Issues**:
-- For FAISS: Check disk space and write permissions in `faiss-data/`
-- For Milvus: Ensure Milvus server is running and accessible
+## License
 
-### Logs and Debugging
-
-The script provides detailed logging. Run with verbose output to diagnose issues:
-
-```bash
-python ingestion.py --verbose <repository_url>
+MIT
