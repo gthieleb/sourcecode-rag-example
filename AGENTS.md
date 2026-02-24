@@ -38,7 +38,7 @@ Supported languages in `EXTENSION_TO_LANGUAGE` mapping. Fallback to `SentenceSpl
 
 ## Testing
 
-**Critical**: Always run tests before committing. Must pass all tests.
+**CRITICAL**: Always run tests before committing. Must pass all tests. No exceptions.
 
 ```bash
 # Run all tests
@@ -47,14 +47,18 @@ make test
 pytest tests/ -v --tb=short
 
 # Run specific test files
-pytest tests/test_simple.py -v
+pytest tests/test_code_splitting.py -v
+
+# Run tests in venv
+.venv/bin/python -m pytest tests/ -v --tb=short
 ```
 
 Test requirements:
 - Tests verify code functionality and error handling
-- Must pass locally before committing changes
+- **Must pass locally before committing**. This is mandatory.
 - Use `--tb=short` for concise error output
 - Skip tests requiring external services (Ollama, Milvus) if not available
+- Fix any failing tests before commit
 
 ## Tree-sitter Language Support
 
